@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>رحله الملكه روح قلبي 👑</title>
+    <style>
+        :root {
+            --bg-color: #2a1b3d;
+            --wall-color: #a445b2;
+            --path-color: #f3d1f4;
+            --accent-color: #ffd700;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: #fff;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        h1 { margin: 10px 0; font-size: 1.2rem; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); text-align: center; padding: 0 10px; }
+
+        #maze-container {
+            position: relative;
+            background-color: var(--path-color);
+            border: 6px solid var(--wall-color);
+            border-radius: 12px;
+            box-shadow: 0 0 25px rgba(164, 69, 178, 0.6);
+        }
+
+        .cell { position: absolute; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+        .wall { background-color: var(--wall-color); border: 1px solid rgba(255,255,255,0.05); }
+
+        #player { position: absolute; font-size: 1.6rem; z-index: 100; transition: all 0.1s linear; }
+        #goal { position: absolute; font-size: 1.6rem; z-index: 50; }
+
+        .checkpoint { font-size: 1.2rem; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.3); } 100% { transform: scale(1); } }
+
+        #controls { display: grid; grid-template-columns: repeat(3, 65px); gap: 10px; margin-top: 20px; }
+        .btn { background: var(--wall-color); color: white; border: none; padding: 18px; border-radius: 12px; font-size: 1.4rem; cursor: pointer; box-shadow: 0 4px 0 #7a3285; }
+        .btn:active { transform: translateY(3px); box-shadow: none; background-color: var(--accent-color); }
+        #up { grid-column: 2; } #left { grid-column: 1; } #right { grid-column: 3; } #down { grid-column: 2; }
+
+        #popup { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(42, 27, 61, 0.98); border: 2px solid var(--accent-color); border-radius: 15px; padding: 20px; text-align: center; z-index: 300; width: 80%; max-width: 300px; }
+        
+        /* الصفحة الأخيرة المحسنة */
+        #final-scene { 
+            display: none; 
+            position: fixed; 
+            top: 0; left: 0; width: 100%; height: 100%; 
+            background: radial-gradient(circle, #4a2b6d 0%, #1a102d 100%);
+            z-index: 400; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            text-align: center; 
+            overflow: hidden;
+        }
+
+        .final-card {
+            padding: 30px; 
+            border-radius: 20px; 
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 2px solid var(--accent-color);
+            z-index: 500;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.2);
+        }
+
+        /* ستايل القلوب والأحضان المتطايرة */
+        .storm-emoji {
+            position: absolute;
+            pointer-events: none;
+            z-index: 450;
+            animation: flyUp 4s linear forwards;
+            opacity: 0;
+        }
+
+        @keyframes flyUp {
+            0% { transform: translateY(110vh) rotate(0deg) scale(0.5); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-20vh) rotate(360deg) scale(1.2); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>بتوهك زي م توهتيني وراكي يا نور عيني 🌚💗</h1>
+
+    <div id="maze-container">
+        <div id="player">👸</div>
+        <div id="goal">🧑🏻‍🦱</div>
+    </div>
+
+    <div id="controls">
+        <button class="btn" id="up">⬆️</button>
+        <button class="btn" id="left">⬅️</button>
+        <button class="btn" id="right">➡️</button>
+        <button class="btn" id="down">⬇️</button>
+    </div>
+
+    <div id="popup">
+        <p id="popup-text"></p>
+        <button onclick="closePopup()" style="padding:10px 20px; background:var(--accent-color); border:none; border-radius:8px; cursor:pointer;">استمرار</button>
+    </div>
+
+    <div id="final-scene">
+        <div class="final-card">
+            <h2 style="color: var(--accent-color);">يوعتيي يوغتيي حبيبت بابا اشطر نونو 👸💜🧑🏻‍🦱</h2>
+            <p style="font-size: 1.2rem;">بعشك تراب رجليكي يا نور عيني</p>
+        </div>
+    </div>
+
+    <script>
+        const mazeMap = [
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1],
+            [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1],
+            [1, 0, 1, 1, 1, 1, 1, 2, 1, 0, 1, 0, 1],
+            [1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1],
+            [1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1],
+            [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1],
+            [1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 3, 1],
+            [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
+            [1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+        ];
+
+        const cellSize = 28; 
+        const rows = mazeMap.length;
+        const cols = mazeMap[0].length;
+        let playerPos = { r: 1, c: 1 };
+        const goalPos = { r: 11, c: 11 };
+        let checkpointsFound = 0;
+
+        const container = document.getElementById('maze-container');
+        const playerEl = document.getElementById('player');
+        const goalEl = document.getElementById('goal');
+
+        function init() {
+            container.style.width = (cols * cellSize) + 'px';
+            container.style.height = (rows * cellSize) + 'px';
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (mazeMap[r][c] === 1) createCell(r, c, 'wall');
+                    if (mazeMap[r][c] === 2) createCell(r, c, 'checkpoint', '💗', 'c1');
+                    if (mazeMap[r][c] === 3) createCell(r, c, 'checkpoint', '🫂', 'c2');
+                }
+            }
+            playerEl.style.width = playerEl.style.height = cellSize + 'px';
+            goalEl.style.width = goalEl.style.height = cellSize + 'px';
+            updatePos(playerEl, playerPos);
+            updatePos(goalEl, goalPos);
+        }
+
+        function createCell(r, c, cls, txt='', id='') {
+            const div = document.createElement('div');
+            div.className = 'cell ' + cls;
+            if(id) div.id = id;
+            div.style.top = (r * cellSize) + 'px';
+            div.style.left = (c * cellSize) + 'px';
+            div.style.width = div.style.height = cellSize + 'px';
+            div.textContent = txt;
+            container.appendChild(div);
+        }
+
+        function updatePos(el, pos) {
+            el.style.top = (pos.r * cellSize) + 'px';
+            el.style.left = (pos.c * cellSize) + 'px';
+        }
+
+        function move(dr, dc) {
+            if (document.getElementById('popup').style.display === 'block') return;
+            const nr = playerPos.r + dr;
+            const nc = playerPos.c + dc;
+            if (nr>=0 && nr<rows && nc>=0 && nc<cols && mazeMap[nr][nc] !== 1) {
+                playerPos.r = nr; playerPos.c = nc;
+                updatePos(playerEl, playerPos);
+                if(mazeMap[nr][nc] === 2) { showMsg("كل خطوة بتمشيها.. بتقرب قلبي من قلبك يا حبيبت عيوني 😘💗"); mazeMap[nr][nc]=0; document.getElementById('c1').remove(); checkpointsFound++; }
+                if(mazeMap[nr][nc] === 3) { showMsg("قربنا أوي.. ومستني اليوم اللي هحضنك فيه يا روح قلبي يا توتا يا قمر 🫂"); mazeMap[nr][nc]=0; document.getElementById('c2').remove(); checkpointsFound++; }
+                if(nr === goalPos.r && nc === goalPos.c) {
+                    if(checkpointsFound < 2) showMsg("لازم تجمعي كل الهدايا في الطريق الأول! 💗🫂");
+                    else { startFinalStorm(); }
+                }
+            }
+        }
+
+        function showMsg(t) { document.getElementById('popup-text').textContent = t; document.getElementById('popup').style.display = 'block'; }
+        function closePopup() { document.getElementById('popup').style.display = 'none'; }
+
+        // وظيفة تشغيل مشهد النهاية والطوفان
+        function startFinalStorm() {
+            document.getElementById('final-scene').style.display = 'flex';
+            document.getElementById('controls').style.display = 'none';
+            document.querySelector('h1').style.display = 'none';
+            container.style.display = 'none';
+
+            const emojis = ['💗', '🫂', '💖', '💝', '💜'];
+            setInterval(() => {
+                const heart = document.createElement('div');
+                heart.className = 'storm-emoji';
+                heart.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                heart.style.left = Math.random() * 100 + 'vw';
+                heart.style.fontSize = (Math.random() * 20 + 20) + 'px';
+                heart.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                document.getElementById('final-scene').appendChild(heart);
+                
+                // تنظيف المتصفح بحذف القلوب بعد ما تطير
+                setTimeout(() => heart.remove(), 4000);
+            }, 150);
+        }
+
+        document.getElementById('up').onclick = () => move(-1, 0);
+        document.getElementById('down').onclick = () => move(1, 0);
+        document.getElementById('left').onclick = () => move(0, -1);
+        document.getElementById('right').onclick = () => move(0, 1);
+
+        init();
+    </script>
+</body>
+</html>
